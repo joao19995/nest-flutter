@@ -8,8 +8,11 @@ import 'package:nest/ui/core/dependencies_scope.dart';
 import 'package:nest/ui/core/theme/theme.dart';
 import 'package:nest/ui/core/widgets/widgets.dart';
 import 'package:nest/ui/features/dashboard/view_models/dashboard_view_model.dart';
+import 'package:nest/ui/features/expenses/views/month_detail_view.dart';
 import 'package:nest/ui/features/finances/views/close_month_wizard_view.dart';
 import 'package:nest/ui/features/finances/views/month_transfers_view.dart';
+import 'package:nest/ui/features/goals/views/goal_month_detail_view.dart';
+import 'package:nest/ui/features/month/widgets/month_ritual_checklist.dart';
 
 /// A to-do list's completion on the dashboard.
 class DashboardTaskList {
@@ -104,14 +107,15 @@ class _DashboardViewState extends State<DashboardView> {
 
   void _onRefreshRequested() => _viewModel?.refresh();
 
-  Future<void> _openCloseWizard(String month) async {
+  Future<void> _openCloseWizard(String month, {int startStep = 0}) async {
     final viewModel = _viewModel;
     if (viewModel == null) {
       return;
     }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => CloseMonthWizardView(month: month),
+        builder: (_) =>
+            CloseMonthWizardView(month: month, startStep: startStep),
       ),
     );
     if (mounted) {
@@ -119,13 +123,57 @@ class _DashboardViewState extends State<DashboardView> {
     }
   }
 
-  void _openSummary(String month) {
-    if (_viewModel == null) {
-      return;
+  Future<void> _openMonthDetail(String month) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => MonthDetailView(month: month)),
+    );
+    if (mounted) {
+      await _viewModel?.refresh();
     }
-    Navigator.of(context).push(
+  }
+
+  Future<void> _openGoalDetail(String month) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GoalMonthDetailView(month: month),
+      ),
+    );
+    if (mounted) {
+      await _viewModel?.refresh();
+    }
+  }
+
+  Future<void> _openTransfers(String month) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => MonthTransfersView(month: month)),
     );
+    if (mounted) {
+      await _viewModel?.refresh();
+    }
+  }
+
+  /// Opens the destination of the ritual step at [index] for [month].
+  Future<void> _openStep(int index, String month) async {
+    switch (index) {
+      case 0:
+        await _openCloseWizard(month);
+        break;
+      case 1:
+        await _openMonthDetail(month);
+        break;
+      case 2:
+        await _openCloseWizard(month);
+        break;
+      case 3:
+        await _openGoalDetail(month);
+        break;
+      case 4:
+        await _openCloseWizard(month, startStep: 1);
+        break;
+      case 5:
+        await _openTransfers(month);
+        break;
+    }
   }
 
   @override
@@ -178,7 +226,8 @@ class _DashboardViewState extends State<DashboardView> {
                     onOpenMonth: widget.onOpenMonth,
                     onOpenMonthTab: widget.onOpenMonthTab,
                     onCloseMonth: _openCloseWizard,
-                    onOpenSummary: _openSummary,
+                    onOpenSummary: _openTransfers,
+                    onOpenStep: _openStep,
                   ),
                 ),
               ),
@@ -201,6 +250,7 @@ class _DashboardContent extends StatelessWidget {
     required this.onOpenMonthTab,
     required this.onCloseMonth,
     required this.onOpenSummary,
+    required this.onOpenStep,
   });
 
   final DashboardViewModel viewModel;
@@ -212,6 +262,7 @@ class _DashboardContent extends StatelessWidget {
   final VoidCallback? onOpenMonthTab;
   final ValueChanged<String> onCloseMonth;
   final ValueChanged<String> onOpenSummary;
+  final void Function(int index, String month) onOpenStep;
 
   void _showPreviousMonth() {
     unawaited(HapticFeedback.selectionClick());
@@ -278,6 +329,7 @@ class _DashboardContent extends StatelessWidget {
           onOpenSummary: onOpenSummary,
           onCloseMonth: onCloseMonth,
           onOpenMonthTab: onOpenMonthTab,
+          onOpenStep: onOpenStep,
         ),
         const SizedBox(height: AppSpacing.xl),
       ],
@@ -295,6 +347,7 @@ class _MonthCard extends StatelessWidget {
     required this.onOpenSummary,
     required this.onCloseMonth,
     required this.onOpenMonthTab,
+    required this.onOpenStep,
   });
 
   final DashboardViewModel viewModel;
@@ -303,6 +356,7 @@ class _MonthCard extends StatelessWidget {
   final ValueChanged<String> onOpenSummary;
   final ValueChanged<String> onCloseMonth;
   final VoidCallback? onOpenMonthTab;
+  final void Function(int index, String month) onOpenStep;
 
   @override
   Widget build(BuildContext context) {
@@ -321,26 +375,39 @@ class _MonthCard extends StatelessWidget {
         onTap: onOpenMonthTab,
       );
     }
-    return PeriodSwipeDetector(
-      onPrevious: viewModel.canGoToPreviousMonth ? onPrevious : null,
-      onNext: viewModel.canGoToNextMonth ? onNext : null,
-      child: AnimatedPeriodSwitcher(
-        period: viewModel.month,
-        child: _DashboardMonthHero(
-          month: viewModel.month,
-          summary: viewModel.monthSummary,
-          ritual: viewModel.ritual,
-          state: viewModel.monthSection,
-          balanceFocus: viewModel.isBalanceFocus,
-          canGoToPrevious: viewModel.canGoToPreviousMonth,
-          canGoToNext: viewModel.canGoToNextMonth,
-          onPrevious: onPrevious,
-          onNext: onNext,
-          onRetry: viewModel.retryMonth,
-          onOpenSummary: onOpenSummary,
-          onCloseMonth: onCloseMonth,
+    final guide = viewModel.monthRitual;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PeriodSwipeDetector(
+          onPrevious: viewModel.canGoToPreviousMonth ? onPrevious : null,
+          onNext: viewModel.canGoToNextMonth ? onNext : null,
+          child: AnimatedPeriodSwitcher(
+            period: viewModel.month,
+            child: _DashboardMonthHero(
+              month: viewModel.month,
+              summary: viewModel.monthSummary,
+              ritual: viewModel.ritual,
+              state: viewModel.monthSection,
+              balanceFocus: viewModel.isBalanceFocus,
+              canGoToPrevious: viewModel.canGoToPreviousMonth,
+              canGoToNext: viewModel.canGoToNextMonth,
+              onPrevious: onPrevious,
+              onNext: onNext,
+              onRetry: viewModel.retryMonth,
+              onOpenSummary: onOpenSummary,
+              onCloseMonth: onCloseMonth,
+            ),
+          ),
         ),
-      ),
+        if (!guide.isClosed) ...[
+          const SizedBox(height: AppSpacing.md),
+          MonthRitualChecklist(
+            steps: guide.steps,
+            onOpenStep: (index) => onOpenStep(index, viewModel.month),
+          ),
+        ],
+      ],
     );
   }
 }

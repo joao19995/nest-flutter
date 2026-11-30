@@ -174,6 +174,21 @@ Future<void> _pump(
 void main() {
   const previous = '2026-09';
 
+  testWidgets('shows the closing guide on Hoje while the month is open', (
+    tester,
+  ) async {
+    setPhoneSize(tester);
+    final viewModel = await _loadedViewModel(_client());
+    await _pump(tester, viewModel);
+
+    expect(find.text('Preencher despesas reais'), findsOneWidget);
+    expect(find.text('Fechar despesas'), findsOneWidget);
+    expect(find.text('Definir objetivos'), findsOneWidget);
+    expect(find.text('Fechar objetivos'), findsOneWidget);
+    expect(find.text('Ver transferências'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('opens with the month hero and its plan state', (tester) async {
     setPhoneSize(tester);
     final viewModel = await _loadedViewModel(_client());

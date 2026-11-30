@@ -9,6 +9,7 @@ import 'package:nest/domain/models/goal_month_view.dart';
 import 'package:nest/ui/core/month_focus.dart';
 import 'package:nest/ui/core/month_key.dart';
 import 'package:nest/ui/core/theme/app_formatters.dart';
+import 'package:nest/ui/features/month/month_ritual.dart';
 
 /// The action a dashboard alert invites.
 enum DashboardAlertKind {
@@ -243,8 +244,9 @@ class DashboardViewModel extends ChangeNotifier {
 
   /// True when the month card should stand out: the first days of the month
   /// (the previous balance is due), whenever the user stepped away from the
-  /// current month (so the stepper stays available), or after the closing
-  /// reminder day while the current month is not fully closed.
+  /// current month (so the stepper stays available), or while the current
+  /// month is not fully closed — every day, so the closing guide is never
+  /// hidden mid-month.
   bool get highlightMonth {
     if (_monthSelected || _month != MonthKey.of(_now.year, _now.month)) {
       return true;
@@ -252,11 +254,26 @@ class DashboardViewModel extends ChangeNotifier {
     if (MonthFocus.isBalanceWindow(_now)) {
       return true;
     }
-    if (_now.day <= _closingReminderAfterDay) {
-      return false;
-    }
     final current = ritual;
     return current == null || !current.isClosed;
+  }
+
+  /// The displayed month's closing ritual, with its six ordered steps.
+  ///
+  /// Reuses the values already loaded for [ritual]; the Hoje card renders the
+  /// same guide the Mês tab shows.
+  MonthRitual get monthRitual {
+    final current = ritual;
+    final goalsStatus = current?.goalsStatus;
+    return MonthRitual(
+      month: _month,
+      expensesStatus: current?.expensesStatus ?? ExpenseMonthStatus.missing,
+      filledEntries: current?.filledEntries ?? 0,
+      totalEntries: current?.totalEntries ?? 0,
+      goalsStatus: goalsStatus ?? ExpenseMonthStatus.missing,
+      goalsReserved: current?.goalsReserved ?? 0,
+      goalsPlanned: current?.goalsPlanned ?? 0,
+    );
   }
 
   /// The header hero's month summary, or null when the month is not created.

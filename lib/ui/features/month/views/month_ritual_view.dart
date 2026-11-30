@@ -10,6 +10,7 @@ import 'package:nest/ui/features/finances/views/month_transfers_view.dart';
 import 'package:nest/ui/features/goals/views/goal_month_detail_view.dart';
 import 'package:nest/ui/features/month/month_ritual.dart';
 import 'package:nest/ui/features/month/view_models/month_ritual_view_model.dart';
+import 'package:nest/ui/features/month/widgets/month_ritual_checklist.dart';
 
 /// Mês's closing ritual: the month's state, its six steps and the months
 /// already closed this year.
@@ -159,7 +160,7 @@ class _RitualContent extends StatelessWidget {
           onPrimary: onPrimary,
         ),
         const SizedBox(height: AppSpacing.lg),
-        _RitualChecklist(steps: ritual.steps, onOpenStep: onOpenStep),
+        MonthRitualChecklist(steps: ritual.steps, onOpenStep: onOpenStep),
         const SizedBox(height: AppSpacing.xl),
       ],
     );
@@ -313,114 +314,6 @@ class _HeroAmountLine extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _RitualChecklist extends StatelessWidget {
-  const _RitualChecklist({required this.steps, required this.onOpenStep});
-
-  final List<MonthRitualStep> steps;
-  final ValueChanged<int> onOpenStep;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var index = 0; index < steps.length; index++) ...[
-            if (index > 0) const SizedBox(height: AppSpacing.sm),
-            _RitualStepRow(step: steps[index], onTap: () => onOpenStep(index)),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _RitualStepRow extends StatelessWidget {
-  const _RitualStepRow({required this.step, this.onTap});
-
-  final MonthRitualStep step;
-  final VoidCallback? onTap;
-
-  static String _stateLabel(MonthRitualStepState state) => switch (state) {
-    MonthRitualStepState.done => 'Concluído',
-    MonthRitualStepState.current => 'Passo atual',
-    MonthRitualStepState.pending => 'Pendente',
-  };
-
-  static String _semanticsLabel(MonthRitualStep step) {
-    final detail = step.detail;
-    final state = _stateLabel(step.state);
-    return detail == null
-        ? '${step.label}. $state'
-        : '${step.label}. $state. $detail';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final icon = step.isDone
-        ? Icons.check_circle
-        : step.isCurrent
-        ? Icons.radio_button_checked
-        : Icons.radio_button_unchecked;
-    final iconColor = step.isDone || step.isCurrent
-        ? colors.primary
-        : colors.faint;
-    final detail = step.detail;
-    final onTap = this.onTap;
-    return Semantics(
-      container: true,
-      button: onTap != null,
-      label: _semanticsLabel(step),
-      onTap: onTap,
-      child: ExcludeSemantics(
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: AppRadius.smAll,
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppSizes.minTouchTarget,
-              ),
-              child: Row(
-                children: [
-                  Icon(icon, size: AppSizes.iconLarge, color: iconColor),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          step.label,
-                          style: AppTextStyles.body.copyWith(
-                            color: step.isDone ? colors.muted : colors.ink,
-                          ),
-                        ),
-                        if (detail != null) ...[
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(detail, style: AppTextStyles.small(colors)),
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (onTap != null)
-                    Icon(
-                      Icons.chevron_right,
-                      size: AppSizes.iconSmall,
-                      color: colors.faint,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

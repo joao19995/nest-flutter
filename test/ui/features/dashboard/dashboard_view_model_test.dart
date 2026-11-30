@@ -582,20 +582,21 @@ void main() {
     expect(viewModel.highlightMonth, isTrue);
   });
 
-  test('does not highlight the month on day 5 while it is open', () async {
+  test('keeps the guide visible on day 5 while the month is open', () async {
     final viewModel = _viewModel(_client(), now: DateTime(2026, 10, 5, 12));
 
     await viewModel.load();
 
-    expect(viewModel.highlightMonth, isFalse);
+    expect(viewModel.highlightMonth, isTrue);
+    expect(viewModel.monthRitual.isClosed, isFalse);
   });
 
-  test('does not highlight the month on day 7 while it is open', () async {
+  test('keeps the guide visible on day 7 while the month is open', () async {
     final viewModel = _viewModel(_client(), now: DateTime(2026, 10, 7, 12));
 
     await viewModel.load();
 
-    expect(viewModel.highlightMonth, isFalse);
+    expect(viewModel.highlightMonth, isTrue);
   });
 
   test('highlights the open month after the closing reminder day', () async {
